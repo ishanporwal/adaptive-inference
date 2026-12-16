@@ -4,9 +4,11 @@ import onnxruntime as ort
 import time
 
 from torchvision.models import resnet18, ResNet18_Weights
+from torchvision.models import resnet50, ResNet50_Weights
 
 def main():
     device = "gpu"
+    model_name = "resnet50"
 
     if device == "cpu":
         provider = "CPUExecutionProvider"
@@ -14,22 +16,30 @@ def main():
         provider = "CUDAExecutionProvider"
         
 
-    weights = ResNet18_Weights.DEFAULT
-    model = resnet18(weights=weights)
+    weights18 = ResNet18_Weights.DEFAULT
+    weights50 = ResNet50_Weights.DEFAULT
+
+    if model_name == "resnet18":
+        model = resnet18(weights=weights18)
+    else:
+        model = resnet50(weights=weights50)
+
+    model_path = f"{model_name}.onnx"
+    
     model.eval()
     torch.onnx.export(model,                                # model being run
-                    torch.randn(1, 3, 224, 224),    # model input (or a tuple for multiple inputs)
-                    "resnet18.onnx",           # where to save the model (can be a file or file-like object)
+                    torch.randn(8, 3, 224, 224),    # model input (or a tuple for multiple inputs)
+                    model_path,           # where to save the model (can be a file or file-like object)
                     input_names = ['input'],              # the model's input names
                     output_names = ['output'])            # the model's output names
 
-    onnx_model = onnx.load("resnet18.onnx")
+    onnx_model = onnx.load(model_path)
     onnx.checker.check_model(onnx_model)
 
-    x = torch.randn(1, 3, 224, 224)
+    x = torch.randn(8, 3, 224, 224)
     if device == "gpu":
         ort.preload_dlls(directory="")
-    ort_sess = ort.InferenceSession('resnet18.onnx', providers=[provider])
+    ort_sess = ort.InferenceSession(model_path, providers=[provider])
     print(ort_sess.get_providers()[0])
     # warmup for overhead
     for _ in range(10):
