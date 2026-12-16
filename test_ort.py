@@ -1,7 +1,7 @@
 import torch
 import onnx
 import onnxruntime as ort
-
+import time
 
 from torchvision.models import resnet18, ResNet18_Weights
 
@@ -31,6 +31,18 @@ def main():
         ort.preload_dlls(directory="")
     ort_sess = ort.InferenceSession('resnet18.onnx', providers=[provider])
     print(ort_sess.get_providers()[0])
+    # warmup for overhead
+    for _ in range(10):
+        ort_sess.run(None, {'input': x.numpy()})
+    start = time.perf_counter();
+
+    for _ in range(50):
+        ort_sess.run(None, {'input': x.numpy()})
+
+    elapsed = time.perf_counter() - start
+
+    print(f"mean latency: {elapsed/50*1000} ms")
+
     outputs = ort_sess.run(None, {'input': x.numpy()})
     print(outputs[0].shape)
 
