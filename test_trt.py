@@ -31,9 +31,26 @@ def main():
 
     if engine is None:
         raise RuntimeError("Failed to build engine")
-
     print("Engine built successfully")
 
+    context = engine.create_execution_context()
+
+    # input and output arrays
+    input = np.random.randn(1,3,224,224).astype(np.float32)
+    output = np.empty((1,1000),dtype=np.float32)
+
+    # gpu memory allocation
+    input_mem = cuda.mem_alloc(input.nbytes)
+    output_mem = cuda.mem_alloc(output.nbytes)
+
+    # copy input to gpu and execute inference
+    cuda.memcpy_htod(input_mem,input)
+    context.execute_v2([int(input_mem), int(output_mem)])
+
+    # copy output from gpu -> cpu
+    cuda.memcpy_dtoh(output, output_mem)
+
+    print(output.shape)
 
 if __name__ == "__main__":
     main()
