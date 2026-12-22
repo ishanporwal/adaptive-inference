@@ -5,9 +5,11 @@ import numpy as np
 import time
 
 def main():
-    model_name = "resnet18"
+    model_name = "resnet50"
     model_path = f"{model_name}.onnx"
 
+    print(model_name)
+    
     logger = trt.Logger(trt.Logger.WARNING)
     builder = trt.Builder(logger)
 
@@ -43,14 +45,27 @@ def main():
     input_mem = cuda.mem_alloc(input.nbytes)
     output_mem = cuda.mem_alloc(output.nbytes)
 
-    # copy input to gpu and execute inference
-    cuda.memcpy_htod(input_mem,input)
-    context.execute_v2([int(input_mem), int(output_mem)])
+    # warmup executions
+    for _ in range(10):
+        # copy input to gpu and execute inference
+        cuda.memcpy_htod(input_mem,input)
+        context.execute_v2([int(input_mem), int(output_mem)])
+        # copy output from gpu -> cpu
+        cuda.memcpy_dtoh(output, output_mem)
 
-    # copy output from gpu -> cpu
-    cuda.memcpy_dtoh(output, output_mem)
+    start = time.perf_counter()
 
+    for _ in range(50):
+        # copy input to gpu and execute inference
+        cuda.memcpy_htod(input_mem,input)
+        context.execute_v2([int(input_mem), int(output_mem)])
+        # copy output from gpu -> cpu
+        cuda.memcpy_dtoh(output, output_mem)
+
+    elapsed = time.perf_counter() - start
+
+    print(f"mean latency: {elapsed/50*1000} ms")
     print(output.shape)
-
+    
 if __name__ == "__main__":
     main()
