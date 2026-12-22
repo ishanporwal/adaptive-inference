@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI, Request, HTTPException
 import tensorrt as trt
 import pycuda.driver as cuda
@@ -9,7 +10,8 @@ app = FastAPI()
 
 # init model and execution context once
 logger = trt.Logger(trt.Logger.WARNING)
-engine = build_engine("resnet50.onnx", logger)
+model_name = os.environ.get("MODEL_NAME", "resnet50")
+engine = build_engine(f"{model_name}.onnx", logger)
 context = engine.create_execution_context()
 
 # allocate gpu memory once
