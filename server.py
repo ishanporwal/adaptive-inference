@@ -11,6 +11,7 @@ app = FastAPI()
 # init model and execution context once
 logger = trt.Logger(trt.Logger.WARNING)
 model_name = os.environ.get("MODEL_NAME", "resnet50")
+print(model_name)
 engine = build_engine(f"{model_name}.onnx", logger)
 context = engine.create_execution_context()
 
